@@ -2,7 +2,7 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>競馬AI予想ボード</title>
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.github.com; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://api.github.com; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="競馬AI"><meta name="theme-color" content="#0c5a37">
 <link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.json">
@@ -20,7 +20,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{background:var(--turf);color:#fff;padding-block:14px 0}
+header{background:var(--turf);color:#fff;padding-block:26px 0}
 header .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 h1{font-size:22px;font-weight:900;line-height:1.2;margin:0}
 select{font:700 16px/1 inherit;font-family:inherit;height:44px;border-radius:8px;border:1px solid #ffffff66;background:transparent;color:#fff;padding:0 10px}
@@ -130,6 +130,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.dataset.r){const k=b.dataset.r;open.has(k)?open.delete(k):open.add(k);draw();document.querySelector(`#${tab} [data-r="${CSS.escape(k)}"]`)?.focus({preventScroll:true})}});
 
 const LS={get(k){try{return localStorage.getItem(k)||''}catch{return ''}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+// 画面そのものの新しい版があれば入れ替える（ホーム画面のアプリには再読み込みが無いため）
+const BUILD='2026-12-17b';
+async function renew(){
+  if(!$('set').hidden)return;
+  try{const t=await(await fetch('./',{cache:'reload'})).text(),m=t.match(/const BUILD='([\w-]+)'/);
+    if(m&&m[1]!==BUILD&&sessionStorage.getItem('kb-new')!==m[1]){sessionStorage.setItem('kb-new',m[1]);location.reload()}}catch{}}
 let token=LS.get('kb-token'),repo=LS.get('kb-repo')||'ryota639/keiba-ai',heads=[],posOf={},seq=0,last=0;
 const MSG={401:'鍵が使えません。期限が切れたか、貼り間違いです。「設定」で新しい鍵を貼ってください。',403:'GitHubに断られました。鍵の権限（ContentsとIssuesの読み取り）を確かめるか、しばらく待ってください。',404:'リポジトリが見つかりません。名前と、鍵の対象に入っているかを確かめてください。'};
 async function api(p,raw){
@@ -176,7 +182,7 @@ async function load(keep){
   }finally{b.disabled=false;b.textContent='更新'}}
 function setup(){$('set').hidden=false;$('app').hidden=true;$('rp').value=repo;$('tk').value='';$('se').textContent='';$('rm').hidden=!token;if(!token)$('up').textContent='最初に鍵を設定してください'}
 $('day').addEventListener('change',e=>{open.clear();pick(e.target.value).catch(x=>{$('up').textContent=x.message})});
-$('re').onclick=()=>load(1);
+$('re').onclick=()=>{load(1);renew()};
 $('cf').onclick=()=>{if($('set').hidden)setup();else if(token){$('set').hidden=true;$('app').hidden=false}};
 $('sv').onclick=async()=>{
   const r=$('rp').value.trim(),t=$('tk').value.trim();
@@ -185,7 +191,7 @@ $('sv').onclick=async()=>{
   const o=[token,repo];if(t)token=t;repo=r;$('se').textContent='';
   if(await load()){LS.set('kb-token',token);LS.set('kb-repo',repo);$('tk').value=''}else [token,repo]=o};
 $('rm').onclick=()=>{LS.set('kb-token',null);token='';day=null;heads=[];stat=null;$('day').innerHTML='';setup()};
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token&&$('set').hidden&&Date.now()-last>12e4)load(1)});
-load();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token&&$('set').hidden&&Date.now()-last>12e4){load(1);renew()}});
+load().then(renew);
 }
 </script></body></html>

@@ -48,7 +48,7 @@ main{padding-bottom:48px}
 .ms .hon{font-size:17px;flex-basis:100%}
 .c{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:5px;font-weight:900;font-size:15px;line-height:1;flex:none}
 .w1{background:#fff;color:#111;box-shadow:inset 0 0 0 1.5px #8b9790}.w2{background:#1b1b1b;color:#fff;box-shadow:inset 0 0 0 1.5px #76827b}.w3{background:#d8232f;color:#fff}.w4{background:#1c5fc4;color:#fff}.w5{background:#f6cf1b;color:#111}.w6{background:#1b8a45;color:#fff}.w7{background:#f08a1d;color:#111}.w8{background:#f49ac0;color:#111}
-.f{font-size:13px;color:var(--hot);font-weight:700}
+.f{font-size:13px;color:var(--hot);font-weight:700}.f.out{color:var(--ink)}
 .ar{width:9px;height:9px;border:solid var(--sub);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);margin-top:-5px}
 [aria-expanded=true] .ar{transform:rotate(-135deg);margin-top:5px}
 .det{padding:0 0 16px}
@@ -97,7 +97,7 @@ try{ven=localStorage.getItem('ven')}catch{}
 function waku(n,N){if(N<=8)return n;const a=Array(8).fill(1);let k=N-8,i=7;while(k>0){a[i]++;k--;i=i===0?7:i-1}let s=0;for(let w=0;w<8;w++){s+=a[w];if(n<=s)return w+1}return 8}
 const field=r=>Math.max(r.h.length,...r.h.map(h=>h.n));
 const chip=(r,n)=>`<i class="c w${waku(n,field(r))}" style="font-style:normal">${E(n)}</i>`;
-const fin=h=>h&&h.pos!=null&&h.pos<=3?`<em class="f" style="font-style:normal">${E(h.pos)}着</em>`:'';
+const fin=h=>h&&h.pos!=null?`<em class="f${h.pos<=3?'':' out'}" style="font-style:normal">${E(h.pos)}着</em>`:'';
 function raceHtml(v,r,full){
   const id=v.name+r.r,op=open.has(id),by=m=>r.h.find(h=>h.m.includes(m)),H=by('◎'),cand=r.g14!=null&&r.g14>=12;
   const mk=['○','▲','☆'].map(m=>{const h=by(m);return h&&h!==H?`<span>${m}${chip(r,h.n)}${fin(h)}</span>`:''}).join('');

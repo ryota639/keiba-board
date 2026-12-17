@@ -90,6 +90,7 @@ main{padding-bottom:48px}
 <script>
 {
 const $=i=>document.getElementById(i), E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const CAND=20,isC=r=>r.kind==='指数'&&r.g14!=null&&r.g14>=CAND;   // 勝負候補の基準（keiba-ai の keiba_ai.py の CAND と同じ値に）
 const f1=x=>x==null?'－':Number(x).toFixed(1);
 let days=[],day=null,ven=null,stat=null,open=new Set(),tab='yoso',err='';
 try{ven=localStorage.getItem('ven')}catch{}
@@ -99,7 +100,7 @@ const field=r=>Math.max(r.h.length,...r.h.map(h=>h.n));
 const chip=(r,n)=>`<i class="c w${waku(n,field(r))}" style="font-style:normal">${E(n)}</i>`;
 const fin=h=>h&&h.pos!=null?`<em class="f${h.pos<=3?'':' out'}" style="font-style:normal">${E(h.pos)}着</em>`:'';
 function raceHtml(v,r,full){
-  const id=v.name+r.r,op=open.has(id),by=m=>r.h.find(h=>h.m.includes(m)),H=by('◎'),cand=r.g14!=null&&r.g14>=12;
+  const id=v.name+r.r,op=open.has(id),by=m=>r.h.find(h=>h.m.includes(m)),H=by('◎'),cand=isC(r);
   const mk=['○','▲','☆'].map(m=>{const h=by(m);return h&&h!==H?`<span>${m}${chip(r,h.n)}${fin(h)}</span>`:''}).join('');
   return `<article class="race"><button data-r="${E(id)}" aria-expanded="${op}"><span class="no">${full?`<small>${E(v.name)}</small>`:''}${E(r.r)}R</span><span><span class="crs">${E(r.surf)}${E(r.dist)}m　${E(r.cls)}${cand?`<span class="cand">勝負候補 ${f1(r.g14)}</span>`:''}</span><span class="ms"><span class="hon">${H?`◎${chip(r,H.n)} ${E(H.name)} ${fin(H)}`:'印なし'}</span>${mk}</span></span><i class="ar"></i></button>${op?detail(r):''}</article>`}
 function detail(r){
@@ -115,8 +116,8 @@ function draw(){
   const warn=day.retro?'<p class="msg">この日の予想は、レース後に計算したものです。着順は見られますが、成績には数えていません。</p>':'';
   $('note').innerHTML=warn;
   $('list').innerHTML=V?V.races.map(r=>raceHtml(V,r)).join(''):'';
-  const C=day.venues.flatMap(v=>v.races.filter(r=>r.g14>=12).map(r=>[v,r])).sort((a,b)=>b[1].g14-a[1].g14);
-  $('hot').innerHTML=`<p class="msg">1位と4位の点差（g14）が12以上のレースです。差が大きい順に${C.length}レース。</p>`+(C.map(([v,r])=>raceHtml(v,r,true)).join('')||'<div class="emp"><strong>この日はありません</strong></div>');
+  const C=day.venues.flatMap(v=>v.races.filter(isC).map(r=>[v,r])).sort((a,b)=>b[1].g14-a[1].g14);
+  $('hot').innerHTML=`<p class="msg">1位と4位の点差（g14）が${CAND}以上のレースです。差が大きい順に${C.length}レース。◎が堅い目安で、儲かる目印ではありません。</p>`+(C.map(([v,r])=>raceHtml(v,r,true)).join('')||'<div class="emp"><strong>この日はありません</strong></div>');
   rec()}
 const line=(n,v,max,ret)=>v==null?'':`<div class="ln"><span>${n}</span><span class="tk${ret?' g':''}"><i style="width:${Math.min(100,v/max*100)}%"></i></span><b class="${ret&&v>=100?'over':''}">${f1(v)}%</b></div>`;
 const block=s=>`<div class="rr"><div class="rh"><span>${E(s.k)}</span><small>${E(s.n)}レース</small></div>${line('3着内',s.p3,100)}${line('1着',s.p1,100)}${line('単勝回収',s.tan,200,1)}${line('複勝回収',s.fuku,200,1)}</div>`;
@@ -131,7 +132,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 
 const LS={get(k){try{return localStorage.getItem(k)||''}catch{return ''}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
 // 画面そのものの新しい版があれば入れ替える（ホーム画面のアプリには再読み込みが無いため）
-const BUILD='2026-12-17b';
+const BUILD='2026-12-17c';
 async function renew(){
   if(!$('set').hidden)return;
   try{const t=await(await fetch('./',{cache:'reload'})).text(),m=t.match(/const BUILD='([\w-]+)'/);

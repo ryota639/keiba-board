@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>競馬AI予想ボード</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://api.github.com; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="競馬AI"><meta name="theme-color" content="#0c5a37">
+<link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--turf:light-dark(#0c5a37,#0a3a25);--bg:light-dark(#ffffff,#0e1512);--ink:light-dark(#14201a,#eaf2ed);--sub:light-dark(#56655d,#9fb0a7);--line:light-dark(#dbe3de,#25322b);--soft:light-dark(#f1f6f3,#16211b);--hot:light-dark(#c8102e,#ff6b7d);--gold:#ffd83d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.in{max-width:760px;margin:auto;padding-inline:16px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--turf);color:#fff;padding-block:14px 0}
+header .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:22px;font-weight:900;line-height:1.2;margin:0}
+select{font:700 16px/1 inherit;font-family:inherit;height:44px;border-radius:8px;border:1px solid #ffffff66;background:transparent;color:#fff;padding:0 10px}
+select option{color:#14201a;background:#fff}
+.sub{display:flex;align-items:center;gap:4px;margin-top:2px}.sub button{min-height:44px;padding:0 10px;font-size:14px;font-weight:700;text-decoration:underline;text-underline-offset:3px}#up{flex:1;font-size:13px;margin:0;color:#d5eadf}
+.tabs{display:flex}
+.tabs button{flex:1;height:46px;text-align:center;font-weight:700;color:#d5eadf;border-bottom:4px solid transparent}
+.tabs [aria-selected=true]{color:#fff;border-color:var(--gold)}
+</style>
+<header><div class="in"><div class="top"><h1>競馬AI予想ボード</h1><select id="day" aria-label="開催日"></select></div><div class="sub"><p id="up">読み込んでいます…</p><button id="re">更新</button><button id="cf">設定</button></div>
+<div class="tabs" role="tablist" id="tabs"><button role="tab" data-t="yoso" aria-selected="true">予想</button><button role="tab" data-t="hot" aria-selected="false">勝負候補</button><button role="tab" data-t="rec" aria-selected="false">成績</button></div></div></header>
+<style>
+main{padding-bottom:48px}
+.ven{display:flex;gap:8px;padding-block:14px 6px;flex-wrap:wrap}
+.ven button{min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid var(--line);font-weight:700}
+.ven [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.msg{background:var(--soft);border-radius:8px;padding:10px 12px;font-size:14px;margin:12px 0 0}
+.race{border-bottom:1px solid var(--line)}
+.race>button{display:grid;grid-template-columns:46px minmax(0,1fr) 14px;gap:10px;align-items:center;width:100%;padding:12px 0}
+.no{font-size:21px;font-weight:900;line-height:1.1}.no small{display:block;font-size:13px;font-weight:700;color:var(--sub)}
+.crs{font-size:14px;color:var(--sub);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cand{background:var(--gold);color:#14201a;font-weight:700;font-size:13px;padding:0 7px;border-radius:4px}
+.ms{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;margin-top:5px;font-weight:700}
+.ms span{display:inline-flex;align-items:center;gap:4px}
+.ms .hon{font-size:17px;flex-basis:100%}
+.c{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:5px;font-weight:900;font-size:15px;line-height:1;flex:none}
+.w1{background:#fff;color:#111;box-shadow:inset 0 0 0 1.5px #8b9790}.w2{background:#1b1b1b;color:#fff;box-shadow:inset 0 0 0 1.5px #76827b}.w3{background:#d8232f;color:#fff}.w4{background:#1c5fc4;color:#fff}.w5{background:#f6cf1b;color:#111}.w6{background:#1b8a45;color:#fff}.w7{background:#f08a1d;color:#111}.w8{background:#f49ac0;color:#111}
+.f{font-size:13px;color:var(--hot);font-weight:700}
+.ar{width:9px;height:9px;border:solid var(--sub);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);margin-top:-5px}
+[aria-expanded=true] .ar{transform:rotate(-135deg);margin-top:5px}
+.det{padding:0 0 16px}
+.bet{background:var(--soft);border-radius:8px;padding:10px 12px;font-size:15px;margin-bottom:6px}.bet b{font-weight:900}
+.hd,.h{display:grid;grid-template-columns:20px 26px minmax(0,1fr) 38px 60px 24px;gap:6px;align-items:center}
+.hd{font-size:13px;color:var(--sub);padding:6px 0;border-bottom:1px solid var(--line)}
+.h{padding:8px 0;border-bottom:1px solid var(--line)}
+.h.top{font-weight:700}
+.h .mk{font-weight:900;text-align:center}.nm{line-height:1.3;font-size:14px;overflow-wrap:anywhere}.nm small{display:block;font-size:13px;color:var(--sub);font-weight:500}
+.r{text-align:right}
+.bar{position:relative;height:24px;background:var(--soft);border-radius:4px;overflow:hidden;font-size:13px;font-weight:700;line-height:24px;text-align:right;padding-right:6px}
+.bar i{position:absolute;inset:0 auto 0 0;background:light-dark(#b7dcc8,#1f5d40)}.bar span{position:relative}
+.ps{text-align:center;font-weight:900}.ps.hit{color:var(--hot)}
+.tr{font-size:14px;color:var(--sub);margin:10px 0 0}
+.lk{display:inline-flex;align-items:center;min-height:44px;color:inherit;font-size:14px}
+</style>
+<style>
+#set{padding-block:20px}#set h2{font-size:21px;font-weight:900;margin:0 0 8px}#set label{display:block;font-weight:700;margin:16px 0 4px}
+#set input{width:100%;height:48px;border:1.5px solid var(--sub);border-radius:8px;padding:0 12px;font:500 16px/1 inherit;font-family:inherit;background:var(--bg);color:var(--ink)}
+.go{display:block;width:100%;min-height:48px;margin-top:18px;border-radius:8px;background:var(--turf);color:#fff;font-weight:700;text-align:center}.go.no2{background:none;color:var(--hot);border:1.5px solid var(--hot)}
+#se{color:var(--hot);font-weight:700;margin:12px 0 0}
+</style>
+<main class="in"><section id="set" hidden><h2>鍵の設定</h2><p>予想が入っている非公開リポジトリを読むための、読み取り専用の鍵（アクセストークン）を貼ってください。鍵はこの端末の中だけに保存し、GitHub以外には送りません。</p>
+<label for="rp">リポジトリ</label><input id="rp" autocomplete="off" autocapitalize="off" spellcheck="false"><label for="tk">鍵</label><input id="tk" type="password" autocomplete="off" placeholder="github_pat_…">
+<p id="se" role="alert"></p><button class="go" id="sv">保存して読み込む</button><button class="go no2" id="rm" hidden>この端末から鍵を消す</button></section><div id="app"><section id="yoso"><div class="ven" id="ven"></div><div id="note"></div><div id="list"></div></section>
+<section id="hot" hidden></section>
+<style>
+#rec h2{font-size:19px;font-weight:900;margin:28px 0 6px}
+.rr{padding:12px 0;border-bottom:1px solid var(--line)}
+.rh{display:flex;justify-content:space-between;align-items:baseline;font-weight:900;font-size:18px}.rh small{font-size:13px;font-weight:500;color:var(--sub)}
+.ln{display:grid;grid-template-columns:76px minmax(0,1fr) 58px;gap:8px;align-items:center;font-size:14px;margin-top:5px}
+.tk{position:relative;height:14px;background:var(--soft);border-radius:3px}.tk i{position:absolute;inset:0 auto 0 0;background:var(--turf);border-radius:3px;max-width:100%}
+:root[data-theme=dark] .tk i{background:#2f8a5e}.tk.g::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:2px solid var(--ink)}
+.ln b{text-align:right;font-weight:900}.over{color:var(--hot)}
+.emp{padding:36px 0;text-align:center}.emp strong{display:block;font-size:22px;font-weight:900;margin:14px 0 6px}.emp .ms{justify-content:center;font-size:26px;gap:18px}
+.emp p{max-width:30em;margin:0 auto;color:var(--sub)}
+</style>
+<section id="rec" hidden></section></div></main>
+<script>
+{
+const $=i=>document.getElementById(i), E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const f1=x=>x==null?'－':Number(x).toFixed(1);
+let days=[],day=null,ven=null,stat=null,open=new Set(),tab='yoso',err='';
+try{ven=localStorage.getItem('ven')}catch{}
+// 枠番：8頭までは馬番＝枠、9頭以上は外の枠から2頭ずつ（17・18頭は外の枠が3頭）
+function waku(n,N){if(N<=8)return n;const a=Array(8).fill(1);let k=N-8,i=7;while(k>0){a[i]++;k--;i=i===0?7:i-1}let s=0;for(let w=0;w<8;w++){s+=a[w];if(n<=s)return w+1}return 8}
+const field=r=>Math.max(r.h.length,...r.h.map(h=>h.n));
+const chip=(r,n)=>`<i class="c w${waku(n,field(r))}" style="font-style:normal">${E(n)}</i>`;
+const fin=h=>h&&h.pos!=null&&h.pos<=3?`<em class="f" style="font-style:normal">${E(h.pos)}着</em>`:'';
+function raceHtml(v,r,full){
+  const id=v.name+r.r,op=open.has(id),by=m=>r.h.find(h=>h.m.includes(m)),H=by('◎'),cand=r.g14!=null&&r.g14>=12;
+  const mk=['○','▲','☆'].map(m=>{const h=by(m);return h&&h!==H?`<span>${m}${chip(r,h.n)}${fin(h)}</span>`:''}).join('');
+  return `<article class="race"><button data-r="${E(id)}" aria-expanded="${op}"><span class="no">${full?`<small>${E(v.name)}</small>`:''}${E(r.r)}R</span><span><span class="crs">${E(r.surf)}${E(r.dist)}m　${E(r.cls)}${cand?`<span class="cand">勝負候補 ${f1(r.g14)}</span>`:''}</span><span class="ms"><span class="hon">${H?`◎${chip(r,H.n)} ${E(H.name)} ${fin(H)}`:'印なし'}</span>${mk}</span></span><i class="ar"></i></button>${op?detail(r):''}</article>`}
+function detail(r){
+  const res=r.h.some(h=>h.pos!=null);
+  return `<div class="det">${r.bet?`<div class="bet"><b>参考の馬券</b>　${E(r.bet)}${r.star?`<br>☆ ${E(r.star)}`:''}</div>`:''}<div class="hd"><span></span><span></span><span>馬名（単勝・勝率）</span><span class="r">点</span><span class="r">複勝率</span><span class="ps" style="font-weight:500">着</span></div>${r.h.map(h=>`<div class="h${h.m?' top':''}"><span class="mk">${E(h.m)}</span>${chip(r,h.n)}<span class="nm">${E(h.name)}<small>${h.o==null?'オッズ未取得':f1(h.o)+'倍'}・${f1(h.w)}%</small></span><span class="r">${f1(h.p)}</span><span class="bar"><i style="width:${Math.min(100,+h.f||0)}%"></i><span>${f1(h.f)}%</span></span><span class="ps${h.pos<=3&&h.pos!=null?' hit':''}">${h.pos==null?(res?'－':''):E(h.pos)}</span></div>`).join('')}${r.trend?`<p class="tr">当日の傾向：${E(r.trend)}</p>`:''}${r.note?`<p class="tr">${E(r.note)}</p>`:''}</div>`}
+function draw(){
+  for(const t of ['yoso','hot','rec']){$(t).hidden=t!==tab}
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));
+  if(!day){$('up').textContent=err||'読み込んでいます…';if(tab==='rec')rec();$('list').innerHTML=err?`<p class="msg">${E(err)}</p>`:'';return}
+  $('up').textContent=`${day.updated} 更新　${day.retro?'後から計算した参考分':day.today?'馬体重・オッズ反映済み':'前日の計算'}`;
+  const V=day.venues.find(v=>v.name===ven)||day.venues[0];
+  $('ven').innerHTML=day.venues.map(v=>`<button data-v="${E(v.name)}" aria-pressed="${v===V}">${E(v.name)}</button>`).join('');
+  const warn=day.retro?'<p class="msg">この日の予想は、レース後に計算したものです。着順は見られますが、成績には数えていません。</p>':'';
+  $('note').innerHTML=warn;
+  $('list').innerHTML=V?V.races.map(r=>raceHtml(V,r)).join(''):'';
+  const C=day.venues.flatMap(v=>v.races.filter(r=>r.g14>=12).map(r=>[v,r])).sort((a,b)=>b[1].g14-a[1].g14);
+  $('hot').innerHTML=`<p class="msg">1位と4位の点差（g14）が12以上のレースです。差が大きい順に${C.length}レース。</p>`+(C.map(([v,r])=>raceHtml(v,r,true)).join('')||'<div class="emp"><strong>この日はありません</strong></div>');
+  rec()}
+const line=(n,v,max,ret)=>v==null?'':`<div class="ln"><span>${n}</span><span class="tk${ret?' g':''}"><i style="width:${Math.min(100,v/max*100)}%"></i></span><b class="${ret&&v>=100?'over':''}">${f1(v)}%</b></div>`;
+const block=s=>`<div class="rr"><div class="rh"><span>${E(s.k)}</span><small>${E(s.n)}レース</small></div>${line('3着内',s.p3,100)}${line('1着',s.p1,100)}${line('単勝回収',s.tan,200,1)}${line('複勝回収',s.fuku,200,1)}</div>`;
+function rec(){
+  const s=stat;
+  if(!s||!s.races){$('rec').innerHTML=`<div class="emp"><div class="ms"><span>◎</span><span>○</span><span>▲</span><span>☆</span></div><strong>成績はこれからたまります</strong><p>発走前に出ていた印だけを数えます。レース結果が記録されると、印ごとの3着内率と回収率がここに並びます。</p></div>`;return}
+  $('rec').innerHTML=`<p class="msg">${E(s.from)}〜${E(s.to)}、${E(s.races)}レース。回収率の縦線が100%（損得なし）です。${s.races<100?'まだレース数が少ないので参考程度に。':''}</p><h2>印ごと</h2>${s.marks.map(block).join('')}<h2>◎からの馬券</h2>${s.bets.map(b=>`<div class="rr"><div class="rh"><span>${E(b.k)}</span><small>${E(b.n)}レース</small></div>${line('的中',b.hit,100)}${line('回収',b.ret,200,1)}</div>`).join('')}<h2>◎の内訳</h2>${s.seg.map(block).join('')}<h2>◎の開催日ごと</h2>${s.days.map(block).join('')}`}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.t&&!$('set').hidden&&token){$('set').hidden=true;$('app').hidden=false}
+  if(b.dataset.t){tab=b.dataset.t;draw();scrollTo(0,0)}
+  else if(b.dataset.v){ven=b.dataset.v;try{localStorage.setItem('ven',ven)}catch{}draw()}
+  else if(b.dataset.r){const k=b.dataset.r;open.has(k)?open.delete(k):open.add(k);draw();document.querySelector(`#${tab} [data-r="${CSS.escape(k)}"]`)?.focus({preventScroll:true})}});
+
+const LS={get(k){try{return localStorage.getItem(k)||''}catch{return ''}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
+let token=LS.get('kb-token'),repo=LS.get('kb-repo')||'ryota639/keiba-ai',heads=[],posOf={},seq=0,last=0;
+const MSG={401:'鍵が使えません。期限が切れたか、貼り間違いです。「設定」で新しい鍵を貼ってください。',403:'GitHubに断られました。鍵の権限（ContentsとIssuesの読み取り）を確かめるか、しばらく待ってください。',404:'リポジトリが見つかりません。名前と、鍵の対象に入っているかを確かめてください。'};
+async function api(p,raw){
+  let r;try{r=await fetch(`https://api.github.com/repos/${repo}/${p}`,{cache:'no-cache',headers:{Authorization:'Bearer '+token,Accept:raw?'application/vnd.github.raw+json':'application/vnd.github+json'}})}catch{throw new Error('通信できません。電波を確かめて「更新」を押してください。')}
+  if(!r.ok){const e=new Error(MSG[r.status]||`GitHubから読めません（${r.status}）。時間をおいて「更新」を押してください。`);e.status=r.status;throw e}
+  return raw?r.text():r.json()}
+const fl=s=>/^-?\d+(\.\d+)?$/.test(s)?+s:null;
+function parseRace(sec,date){
+  const ls=sec.trim().split('\n'),m=ls[0].match(/^### (\S+?)　\S+ (芝|ダ)(\d+)　(.+?)（(指数|血統)）/);if(!m)return null;
+  const d={k:m[1],r:+m[1].match(/(\d+)R$/)[1],surf:m[2]==='ダ'&&+m[3]>2500?'障':m[2],dist:+m[3],cls:m[4],kind:m[5],g14:null,trend:'',note:'',h:[]};
+  for(const l of ls.slice(1)){let x;
+    if(x=l.match(/^g14 (-?[\d.]+)/))d.g14=+x[1];
+    else if(l.startsWith('当日更新：'))d.trend=l.slice(5);
+    else if(l.startsWith('過去走のある馬'))d.note=l;
+    else if(l.startsWith('推奨馬券'))d.bet=l.slice(l.indexOf('：')+1);
+    else if(l.startsWith('☆ '))d.star=l.slice(2);
+    else if(/^\| *[◎○▲☆]* *\| *\d/.test(l)){const c=l.replace(/^\||\|$/g,'').split('|').map(t=>t.trim()),nm=c[2].replace(' ※','');
+      d.h.push({m:c[0],n:+c[1],name:nm,p:fl(c[3]),w:fl(c[4]),f:fl(c[5]),o:fl(c[6]),pos:posOf[date+nm]??null})}}
+  return d.h.length?d:null}
+function headOf(i){
+  const t=i.title.match(/(\d+)\/(\d+)（(.)）/),u=(i.body||'').match(/最終更新 (\S+ \S+?)（(.+?)）/);if(!t)return null;
+  const c=new Date(Date.parse(i.created_at)+9*36e5),y=c.getUTCFullYear()+(+t[1]===1&&c.getUTCMonth()===11?1:0),date=`${y}-${t[1].padStart(2,'0')}-${t[2].padStart(2,'0')}`;
+  return {date,wd:t[3],no:i.number,updated:u?u[1]:'',today:!!u&&u[2].includes('当日')&&!u[2].includes('まだ'),retro:c.toISOString().slice(0,10)>date}}
+async function pick(date){
+  const my=++seq,h=heads.find(x=>x.date===date)||heads[0];if(!h)return;
+  const cs=await api(`issues/${h.no}/comments?per_page=100`);if(my!==seq)return;
+  const venues=[];for(const c of cs){const v=(c.body||'').match(/<!-- venue:\d+ -->\s*## (\S+?)（/);if(v)venues.push({name:v[1],races:c.body.split(/\n(?=### )/).filter(s=>s.startsWith('### ')).map(s=>parseRace(s,h.date)).filter(Boolean)})}
+  if(!venues.some(v=>v.races.length))throw new Error('予想の表を読み取れませんでした。書き方が変わった可能性があります。');
+  day={...h,venues};$('day').value=h.date;err='';draw()}
+async function load(keep){
+  if(!token){setup();return}
+  const b=$('re');b.disabled=true;b.textContent='更新中';
+  try{
+    const [is,rc,st]=await Promise.all([api('issues?labels=zenrace&state=all&per_page=8'),api('contents/records/recent.csv',1).catch(e=>{if(e.status===404)return '';throw e}),api('contents/records/summary.json',1).catch(e=>{if(e.status===404)return '';throw e})]);
+    posOf={};for(const l of rc.split(/\r?\n/).slice(1)){const c=l.split(',');if(c.length>2)posOf[c[0]+c[1]]=+c[2]}
+    stat=st?JSON.parse(st):null;heads=is.map(headOf).filter(Boolean).sort((a,b)=>a.date<b.date?1:-1);
+    $('day').innerHTML=heads.map(d=>`<option value="${E(d.date)}">${+d.date.slice(5,7)}/${+d.date.slice(8)}（${E(d.wd)}）</option>`).join('');
+    const want=keep&&day&&day.date!==heads[1]?.date?day.date:heads[0]?.date;
+    if(heads.length)await pick(heads.some(h=>h.date===want)?want:heads[0].date);else{day=null;err='まだ予想がありません。開催前日の夜に入ります。';draw()}
+    last=Date.now();$('set').hidden=true;$('app').hidden=false;return true
+  }catch(e){
+    if(!$('set').hidden){$('se').textContent=e.message}
+    else{err=e.message;if(day){$('up').textContent=e.message}else draw()}
+  }finally{b.disabled=false;b.textContent='更新'}}
+function setup(){$('set').hidden=false;$('app').hidden=true;$('rp').value=repo;$('tk').value='';$('se').textContent='';$('rm').hidden=!token;if(!token)$('up').textContent='最初に鍵を設定してください'}
+$('day').addEventListener('change',e=>{open.clear();pick(e.target.value).catch(x=>{$('up').textContent=x.message})});
+$('re').onclick=()=>load(1);
+$('cf').onclick=()=>{if($('set').hidden)setup();else if(token){$('set').hidden=true;$('app').hidden=false}};
+$('sv').onclick=async()=>{
+  const r=$('rp').value.trim(),t=$('tk').value.trim();
+  if(!/^[\w.-]+\/[\w.-]+$/.test(r)){$('se').textContent='リポジトリは「名前/keiba-ai」の形で入れてください。';return}
+  if(!t&&!token){$('se').textContent='鍵を貼ってください。';return}
+  const o=[token,repo];if(t)token=t;repo=r;$('se').textContent='';
+  if(await load()){LS.set('kb-token',token);LS.set('kb-repo',repo);$('tk').value=''}else [token,repo]=o};
+$('rm').onclick=()=>{LS.set('kb-token',null);token='';day=null;heads=[];stat=null;$('day').innerHTML='';setup()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&token&&$('set').hidden&&Date.now()-last>12e4)load(1)});
+load();
+}
+</script></body></html>

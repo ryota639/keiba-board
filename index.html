@@ -31,7 +31,7 @@ select option{color:#14201a;background:#fff}
 .tabs [aria-selected=true]{color:#fff;border-color:var(--gold)}
 </style>
 <header><div class="in"><div class="top"><h1>競馬AI予想ボード</h1><select id="day" aria-label="開催日"></select></div><div class="sub"><p id="up">読み込んでいます…</p><button id="re">更新</button><button id="cf">設定</button></div>
-<div class="tabs" role="tablist" id="tabs"><button role="tab" data-t="yoso" aria-selected="true">予想</button><button role="tab" data-t="hot" aria-selected="false">勝負候補</button><button role="tab" data-t="rec" aria-selected="false">成績</button></div></div></header>
+<div class="tabs" role="tablist" id="tabs"><button role="tab" data-t="yoso" aria-selected="true">予想</button><button role="tab" data-t="g" aria-selected="false">重賞</button><button role="tab" data-t="hot" aria-selected="false">勝負候補</button><button role="tab" data-t="rec" aria-selected="false">成績</button></div></div></header>
 <style>
 main{padding-bottom:48px}
 .ven{display:flex;gap:8px;padding-block:14px 6px;flex-wrap:wrap}
@@ -74,7 +74,7 @@ main{padding-bottom:48px}
 <main class="in"><section id="set" hidden><h2>鍵の設定</h2><p>予想が入っている非公開リポジトリを読むための、読み取り専用の鍵（アクセストークン）を貼ってください。鍵はこの端末の中だけに保存し、GitHub以外には送りません。</p>
 <label for="rp">リポジトリ</label><input id="rp" autocomplete="off" autocapitalize="off" spellcheck="false"><label for="tk">鍵</label><input id="tk" type="password" autocomplete="off" placeholder="github_pat_…">
 <p id="se" role="alert"></p><button class="go" id="sv">保存して読み込む</button><button class="go no2" id="rm" hidden>この端末から鍵を消す</button></section><div id="app"><section id="yoso"><div class="ven" id="ven"></div><div id="note"></div><div id="list"></div></section>
-<section id="hot" hidden></section>
+<section id="g" hidden></section><section id="hot" hidden></section>
 <style>
 #rec h2{font-size:19px;font-weight:900;margin:28px 0 6px}
 .rr{padding:12px 0;border-bottom:1px solid var(--line)}
@@ -102,12 +102,12 @@ const fin=h=>h&&h.pos!=null?`<em class="f${h.pos<=3?'':' out'}" style="font-styl
 function raceHtml(v,r,full){
   const id=v.name+r.r,op=open.has(id),by=m=>r.h.find(h=>h.m.includes(m)),H=by('◎'),cand=isC(r);
   const mk=['○','▲','☆'].map(m=>{const h=by(m);return h&&h!==H?`<span>${m}${chip(r,h.n)}${fin(h)}</span>`:''}).join('');
-  return `<article class="race"><button data-r="${E(id)}" aria-expanded="${op}"><span class="no">${full?`<small>${E(v.name)}</small>`:''}${E(r.r)}R</span><span><span class="crs">${E(r.surf)}${E(r.dist)}m　${E(r.cls)}${cand?`<span class="cand">勝負候補 ${f1(r.g14)}</span>`:''}</span><span class="ms"><span class="hon">${H?`◎${chip(r,H.n)} ${E(H.name)} ${fin(H)}`:'印なし'}</span>${mk}</span></span><i class="ar"></i></button>${op?detail(r):''}</article>`}
+  return `<article class="race"><button data-r="${E(id)}" aria-expanded="${op}"><span class="no">${full?`<small>${E(v.name)}</small>`:''}${E(r.r)}R</span><span><span class="crs">${E(r.surf)}${E(r.dist)}m　${E(r.name||r.cls)}${cand?`<span class="cand">勝負候補 ${f1(r.g14)}</span>`:''}</span><span class="ms"><span class="hon">${H?`◎${chip(r,H.n)} ${E(H.name)} ${fin(H)}`:'印なし'}</span>${mk}</span></span><i class="ar"></i></button>${op?detail(r):''}</article>`}
 function detail(r){
   const res=r.h.some(h=>h.pos!=null);
   return `<div class="det">${r.bet?`<div class="bet"><b>参考の馬券</b>　${E(r.bet)}${r.star?`<br>☆ ${E(r.star)}`:''}</div>`:''}<div class="hd"><span></span><span></span><span>馬名（単勝・勝率）</span><span class="r">点</span><span class="r">複勝率</span><span class="ps" style="font-weight:500">着</span></div>${r.h.map(h=>`<div class="h${h.m?' top':''}"><span class="mk">${E(h.m)}</span>${chip(r,h.n)}<span class="nm">${E(h.name)}<small>${h.o==null?'オッズ未取得':f1(h.o)+'倍'}・${f1(h.w)}%</small></span><span class="r">${f1(h.p)}</span><span class="bar"><i style="width:${Math.min(100,+h.f||0)}%"></i><span>${f1(h.f)}%</span></span><span class="ps${h.pos<=3&&h.pos!=null?' hit':''}">${h.pos==null?(res?'－':''):E(h.pos)}</span></div>`).join('')}${r.trend?`<p class="tr">当日の傾向：${E(r.trend)}</p>`:''}${r.note?`<p class="tr">${E(r.note)}</p>`:''}</div>`}
 function draw(){
-  for(const t of ['yoso','hot','rec']){$(t).hidden=t!==tab}
+  for(const t of ['yoso','g','hot','rec']){$(t).hidden=t!==tab}
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));
   if(!day){$('up').textContent=err||'読み込んでいます…';if(tab==='rec')rec();$('list').innerHTML=err?`<p class="msg">${E(err)}</p>`:'';return}
   $('up').textContent=`${day.updated} 更新　${day.retro?'後から計算した参考分':day.today?'馬体重・オッズ反映済み':'前日の計算'}`;
@@ -118,6 +118,8 @@ function draw(){
   $('list').innerHTML=V?V.races.map(r=>raceHtml(V,r)).join(''):'';
   const C=day.venues.flatMap(v=>v.races.filter(isC).map(r=>[v,r])).sort((a,b)=>b[1].g14-a[1].g14);
   $('hot').innerHTML=`<p class="msg">1位と4位の点差（g14）が${CAND}以上のレースです。差が大きい順に${C.length}レース。◎が堅い目安で、儲かる目印ではありません。</p>`+(C.map(([v,r])=>raceHtml(v,r,true)).join('')||'<div class="emp"><strong>この日はありません</strong></div>');
+  const G=day.venues.flatMap(v=>v.races.filter(r=>r.cls==='重賞').map(r=>[v,r]));
+  $('g').innerHTML=G.length?`<p class="msg">この日の重賞 ${G.length}レース。</p>`+G.map(([v,r])=>raceHtml(v,r,true)).join(''):'<div class="emp"><strong>この日は重賞がありません</strong></div>';
   rec()}
 const line=(n,v,max,ret)=>v==null?'':`<div class="ln"><span>${n}</span><span class="tk${ret?' g':''}"><i style="width:${Math.min(100,v/max*100)}%"></i></span><b class="${ret&&v>=100?'over':''}">${f1(v)}%</b></div>`;
 const block=s=>`<div class="rr"><div class="rh"><span>${E(s.k)}</span><small>${E(s.n)}レース</small></div>${line('3着内',s.p3,100)}${line('1着',s.p1,100)}${line('単勝回収',s.tan,200,1)}${line('複勝回収',s.fuku,200,1)}</div>`;
@@ -132,7 +134,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 
 const LS={get(k){try{return localStorage.getItem(k)||''}catch{return ''}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}}};
 // 画面そのものの新しい版があれば入れ替える（ホーム画面のアプリには再読み込みが無いため）
-const BUILD='2026-12-17c';
+const BUILD='2026-12-18';
 async function renew(){
   if(!$('set').hidden)return;
   try{const t=await(await fetch('./',{cache:'reload'})).text(),m=t.match(/const BUILD='([\w-]+)'/);
@@ -146,9 +148,10 @@ async function api(p,raw){
 const fl=s=>/^-?\d+(\.\d+)?$/.test(s)?+s:null;
 function parseRace(sec,date){
   const ls=sec.trim().split('\n'),m=ls[0].match(/^### (\S+?)　\S+ (芝|ダ)(\d+)　(.+?)（(指数|血統)）/);if(!m)return null;
-  const d={k:m[1],r:+m[1].match(/(\d+)R$/)[1],surf:m[2]==='ダ'&&+m[3]>2500?'障':m[2],dist:+m[3],cls:m[4],kind:m[5],g14:null,trend:'',note:'',h:[]};
+  const d={k:m[1],r:+m[1].match(/(\d+)R$/)[1],surf:m[2]==='ダ'&&+m[3]>2500?'障':m[2],dist:+m[3],cls:m[4],kind:m[5],name:'',g14:null,trend:'',note:'',h:[]};
   for(const l of ls.slice(1)){let x;
     if(x=l.match(/^g14 (-?[\d.]+)/))d.g14=+x[1];
+    else if(l.startsWith('レース名：'))d.name=l.slice(5).trim();
     else if(l.startsWith('当日更新：'))d.trend=l.slice(5);
     else if(l.startsWith('過去走のある馬'))d.note=l;
     else if(l.startsWith('推奨馬券'))d.bet=l.slice(l.indexOf('：')+1);
